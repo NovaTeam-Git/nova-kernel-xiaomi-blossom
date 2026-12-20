@@ -18,6 +18,6 @@ obj-y += src/
 
 else
 
-obj-y += dummy/
+obj-$(CONFIG_MMPROFILE) += dummy/
 
 endif

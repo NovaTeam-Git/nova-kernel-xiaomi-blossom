@@ -521,7 +521,6 @@ firmware_class.path=/vendor/firmware";
 
 		ion-carveout-heap {
 			compatible = "mediatek,ion-carveout-heap";
-			no-map;
 			size = <0 0x5000>;
 			alignment = <0 0x1000>;
 			alloc-ranges = <0 0xc0000000 0 0x10000000>;
@@ -747,6 +746,8 @@ firmware_class.path=/vendor/firmware";
 			<&io_cfg_rr>,
 			<&io_cfg_rb>,
 			<&io_cfg_rt>;
+		reg = <0 0x10005000 0 0x1000>,     /* gpio   */
+          	  <0 0x1000b000 0 0x1000>;     /* eint   */
 		pins-are-numbered;
 		gpio-controller;
 		gpio-ranges = <&pio 0 0 179>;

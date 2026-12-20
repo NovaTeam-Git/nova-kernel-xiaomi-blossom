@@ -937,6 +937,7 @@ config MFD_MT6397
 	tristate "MediaTek MT6397 PMIC Support"
 	select MFD_CORE
 	select IRQ_DOMAIN
+	select REGMAP_IRQ
 	help
 	  Say yes here to add support for MediaTek MT6397 PMIC. This is
 	  a Power Management IC. This driver provides common support for

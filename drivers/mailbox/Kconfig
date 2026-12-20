@@ -208,6 +208,7 @@ config STM32_IPCC
 	  between processors. Say Y here if you want to have this support.
 
 config MTK_CMDQ_MBOX
+	default y
 	tristate "MediaTek CMDQ Mailbox Support"
 	depends on ARCH_MEDIATEK || COMPILE_TEST
 	select MTK_INFRACFG

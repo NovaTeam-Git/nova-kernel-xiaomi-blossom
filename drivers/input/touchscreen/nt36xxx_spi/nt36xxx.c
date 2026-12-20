@@ -153,7 +153,6 @@ const struct mt_chip_conf spi_ctrdata = {
 
 #ifdef CONFIG_SPI_MT65XX
 const struct mtk_chip_config spi_ctrdata = {
-	.cs_setuptime = 35,
 };
 #endif
 

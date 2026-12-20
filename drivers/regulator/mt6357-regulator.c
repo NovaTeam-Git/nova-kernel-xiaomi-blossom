@@ -883,18 +883,25 @@ static int mt6357_regulator_probe(struct platform_device *pdev)
 	return 0;
 }
 
+static const struct of_device_id mt6357_regulator_of_match[] = {
+    { .compatible = "mediatek,mt6357-regulator" },
+    { /* sentinel */ }
+};
+MODULE_DEVICE_TABLE(of, mt6357_regulator_of_match);
+
 static const struct platform_device_id mt6357_platform_ids[] = {
-	{"mt6357-regulator", 0},
-	{ /* sentinel */ },
+    { .name = "mt6357-regulator" },
+    { /* sentinel */ },
 };
 MODULE_DEVICE_TABLE(platform, mt6357_platform_ids);
 
 static struct platform_driver mt6357_regulator_driver = {
-	.driver = {
-		.name = "mt6357-regulator",
-	},
-	.probe = mt6357_regulator_probe,
-	.id_table = mt6357_platform_ids,
+    .driver = {
+        .name = "mt6357-regulator",
+        .of_match_table = of_match_ptr(mt6357_regulator_of_match),
+    },
+    .probe = mt6357_regulator_probe,
+    .id_table = mt6357_platform_ids,
 };
 
 module_platform_driver(mt6357_regulator_driver);

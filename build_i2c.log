@@ -1,0 +1,74 @@
+make[1]: вход в каталог «/home/sorvigolova/VSCodeProjects/white-kernel-xiaomi-blossom-clean/out»
+arch/arm64/Makefile:25: ld does not support --fix-cortex-a53-843419; kernel may be susceptible to erratum
+  SYNC    include/config/auto.conf.cmd
+  GEN     Makefile
+arch/arm64/Makefile:25: ld does not support --fix-cortex-a53-843419; kernel may be susceptible to erratum
+arch/arm64/Makefile:44: Detected assembler with broken .inst; disassembly will be unreliable
+  GEN     Makefile
+rm -f dtboimg.cfg.tmp
+echo /home/sorvigolova/VSCodeProjects/white-kernel-xiaomi-blossom-clean/out/arch/arm64/boot/dts/mediatek/mt6765.dtb >>dtboimg.cfg.tmp; echo " id=0" >>dtboimg.cfg.tmp; 
+rm -f dtbimg.cfg.tmp
+touch dtboimg.cfg.tmp
+if ! cmp -s dtboimg.cfg.tmp dtboimg.cfg; then \
+	mv dtboimg.cfg.tmp dtboimg.cfg; \
+else \
+	rm dtboimg.cfg.tmp; \
+fi
+echo /home/sorvigolova/VSCodeProjects/white-kernel-xiaomi-blossom-clean/out/arch/arm64/boot/mtk.dtb >>dtbimg.cfg.tmp; echo " id=0" >>dtbimg.cfg.tmp; 
+touch dtbimg.cfg.tmp
+if ! cmp -s dtbimg.cfg.tmp dtbimg.cfg; then \
+	mv dtbimg.cfg.tmp dtbimg.cfg; \
+else \
+	rm dtbimg.cfg.tmp; \
+fi
+  HOSTCC  scripts/dtc/dtc.o
+  HOSTCC  scripts/dtc/flattree.o
+  HOSTCC  scripts/dtc/fstree.o
+  HOSTCC  scripts/dtc/data.o
+  HOSTCC  scripts/dtc/livetree.o
+  HOSTCC  scripts/dtc/treesource.o
+  HOSTCC  scripts/dtc/srcpos.o
+  HOSTCC  scripts/dtc/checks.o
+  HOSTCC  scripts/dtc/util.o
+  HOSTCC  scripts/dtc/dtc-lexer.lex.o
+  HOSTCC  scripts/dtc/dtc-parser.tab.o
+  HOSTLD  scripts/dtc/dtc
+  DTC     arch/arm64/boot/dts/mediatek/dandelion.dtb
+  DTC     arch/arm64/boot/dts/mediatek/mt6765.dtb
+  HOSTCC  scripts/kallsyms
+  HOSTCC  scripts/sorttable
+../arch/arm64/boot/dts/mediatek/custom_common.dtsi:231.3-16: Warning (reg_format): /fragment@5/__overlay__/tps65132_driver@3E:reg: property has invalid length (4 bytes) (#address-cells == 2, #size-cells == 1)
+../arch/arm64/boot/dts/mediatek/custom_common.dtsi:587.9-22: Warning (reg_format): /fragment@18/__overlay__/charger1@1A:reg: property has invalid length (4 bytes) (#address-cells == 2, #size-cells == 1)
+../arch/arm64/boot/dts/mediatek/custom_common.dtsi:603.9-22: Warning (reg_format): /fragment@18/__overlay__/charger@6B:reg: property has invalid length (4 bytes) (#address-cells == 2, #size-cells == 1)
+../arch/arm64/boot/dts/mediatek/dandelion.dts:64.3-16: Warning (reg_format): /fragment@31/__overlay__/rt9465@4b:reg: property has invalid length (4 bytes) (#address-cells == 2, #size-cells == 1)
+arch/arm64/boot/dts/mediatek/dandelion.dtb: Warning (pci_device_bus_num): Failed prerequisite 'reg_format'
+arch/arm64/boot/dts/mediatek/dandelion.dtb: Warning (i2c_bus_reg): Failed prerequisite 'reg_format'
+arch/arm64/boot/dts/mediatek/dandelion.dtb: Warning (spi_bus_reg): Failed prerequisite 'reg_format'
+../arch/arm64/boot/dts/mediatek/custom_common.dtsi:229.21-232.4: Warning (avoid_default_addr_size): /fragment@5/__overlay__/tps65132_driver@3E: Relying on default #address-cells value
+../arch/arm64/boot/dts/mediatek/custom_common.dtsi:229.21-232.4: Warning (avoid_default_addr_size): /fragment@5/__overlay__/tps65132_driver@3E: Relying on default #size-cells value
+../arch/arm64/boot/dts/mediatek/custom_common.dtsi:585.14-599.5: Warning (avoid_default_addr_size): /fragment@18/__overlay__/charger1@1A: Relying on default #address-cells value
+../arch/arm64/boot/dts/mediatek/custom_common.dtsi:585.14-599.5: Warning (avoid_default_addr_size): /fragment@18/__overlay__/charger1@1A: Relying on default #size-cells value
+../arch/arm64/boot/dts/mediatek/custom_common.dtsi:601.13-639.5: Warning (avoid_default_addr_size): /fragment@18/__overlay__/charger@6B: Relying on default #address-cells value
+../arch/arm64/boot/dts/mediatek/custom_common.dtsi:601.13-639.5: Warning (avoid_default_addr_size): /fragment@18/__overlay__/charger@6B: Relying on default #size-cells value
+../arch/arm64/boot/dts/mediatek/dandelion.dts:62.12-81.4: Warning (avoid_default_addr_size): /fragment@31/__overlay__/rt9465@4b: Relying on default #address-cells value
+../arch/arm64/boot/dts/mediatek/dandelion.dts:62.12-81.4: Warning (avoid_default_addr_size): /fragment@31/__overlay__/rt9465@4b: Relying on default #size-cells value
+../arch/arm64/boot/dts/mediatek/dandelion/cust.dtsi:523.25-531.3: Warning (interrupts_property): /fragment@61/__overlay__: Missing interrupt-parent
+../arch/arm64/boot/dts/mediatek/dandelion/cust.dtsi:533.25-541.3: Warning (interrupts_property): /fragment@62/__overlay__: Missing interrupt-parent
+../arch/arm64/boot/dts/mediatek/mt6765.dts:964.11-1003.4: Warning (gpios_property): /scp_dvfs: Missing property '#gpio-cells' in node /gpio@10005000 or bad phandle (referred from gpio[0])
+../arch/arm64/boot/dts/mediatek/mt6765.dts:637.37-643.4: Warning (interrupt_provider): /intpol-controller@10200a80: Missing #address-cells in interrupt provider
+../arch/arm64/boot/dts/mediatek/mt6765.dts:740.24-758.4: Warning (interrupt_provider): /pinctrl@1000b000: Missing #address-cells in interrupt provider
+  also defined at ../arch/arm64/boot/dts/mediatek/cust_mt6765_msdc.dtsi:82.6-214.3
+../arch/arm64/boot/dts/mediatek/mt6765.dts:922.24-935.5: Warning (interrupt_provider): /pwrap@1000d000/main_pmic: Missing #address-cells in interrupt provider
+  also defined at ../arch/arm64/boot/dts/mediatek/mt6357.dtsi:8.12-470.3
+../arch/arm64/boot/dts/mediatek/mt6370.dtsi:8.29-299.4: Warning (interrupt_provider): /mt6370_pmu_dts: Missing #address-cells in interrupt provider
+  CC      scripts/mod/empty.o
+  HOSTCC  scripts/mod/mk_elfconfig
+  CC      scripts/mod/devicetable-offsets.s
+gcc: error: unrecognized command-line option ‘-mlittle-endian’
+make[2]: *** [../scripts/Makefile.build:273: scripts/mod/empty.o] Ошибка 1
+make[2]: *** Ожидание завершения заданий…
+gcc: error: unrecognized command-line option ‘-mlittle-endian’
+make[2]: *** [../scripts/Makefile.build:117: scripts/mod/devicetable-offsets.s] Ошибка 1
+make[1]: *** [/home/sorvigolova/VSCodeProjects/white-kernel-xiaomi-blossom-clean/Makefile:1367: prepare0] Ошибка 2
+make[1]: выход из каталога «/home/sorvigolova/VSCodeProjects/white-kernel-xiaomi-blossom-clean/out»
+make: *** [Makefile:192: __sub-make] Ошибка 2

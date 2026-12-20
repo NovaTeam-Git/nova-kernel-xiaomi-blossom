@@ -1,18 +1,18 @@
 # SPDX-License-Identifier: GPL-2.0
-dtb-$(CONFIG_ARCH_MEDIATEK) += mt2712-evb.dtb
-dtb-$(CONFIG_ARCH_MEDIATEK) += mt6755-evb.dtb
-dtb-$(CONFIG_ARCH_MEDIATEK) += mt6795-evb.dtb
-dtb-$(CONFIG_ARCH_MEDIATEK) += mt6797-evb.dtb
-dtb-$(CONFIG_ARCH_MEDIATEK) += mt6797-x20-dev.dtb
-dtb-$(CONFIG_ARCH_MEDIATEK) += mt7622-rfb1.dtb
-dtb-$(CONFIG_ARCH_MEDIATEK) += mt7622-bananapi-bpi-r64.dtb
-dtb-$(CONFIG_ARCH_MEDIATEK) += mt8173-elm.dtb
-dtb-$(CONFIG_ARCH_MEDIATEK) += mt8173-elm-hana.dtb
-dtb-$(CONFIG_ARCH_MEDIATEK) += mt8173-elm-hana-rev7.dtb
-dtb-$(CONFIG_ARCH_MEDIATEK) += mt8173-evb.dtb
-dtb-$(CONFIG_ARCH_MEDIATEK) += mt8183-evb.dtb
-dtb-$(CONFIG_ARCH_MEDIATEK) += mt8183-kukui-krane-sku176.dtb
-dtb-$(CONFIG_ARCH_MEDIATEK) += mt8516-pumpkin.dtb
+#dtb-$(CONFIG_ARCH_MEDIATEK) += mt2712-evb.dtb
+#dtb-$(CONFIG_ARCH_MEDIATEK) += mt6755-evb.dtb
+#dtb-$(CONFIG_ARCH_MEDIATEK) += mt6795-evb.dtb
+#dtb-$(CONFIG_ARCH_MEDIATEK) += mt6797-evb.dtb
+#dtb-$(CONFIG_ARCH_MEDIATEK) += mt6797-x20-dev.dtb
+#dtb-$(CONFIG_ARCH_MEDIATEK) += mt7622-rfb1.dtb
+#dtb-$(CONFIG_ARCH_MEDIATEK) += mt7622-bananapi-bpi-r64.dtb
+#dtb-$(CONFIG_ARCH_MEDIATEK) += mt8173-elm.dtb
+#dtb-$(CONFIG_ARCH_MEDIATEK) += mt8173-elm-hana.dtb
+#dtb-$(CONFIG_ARCH_MEDIATEK) += mt8173-elm-hana-rev7.dtb
+#dtb-$(CONFIG_ARCH_MEDIATEK) += mt8173-evb.dtb
+#dtb-$(CONFIG_ARCH_MEDIATEK) += mt8183-evb.dtb
+#dtb-$(CONFIG_ARCH_MEDIATEK) += mt8183-kukui-krane-sku176.dtb
+#dtb-$(CONFIG_ARCH_MEDIATEK) += mt8516-pumpkin.dtb
 dtb-$(CONFIG_ARCH_MEDIATEK) += dandelion.dtb
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt6765.dtb
 ifeq ($(strip $(CONFIG_BUILD_ARM64_APPENDED_DTB_IMAGE)), y)
@@ -26,3 +26,15 @@ endif
 always-y        := $(dtb-y)
 subdir-y        := $(dts-dirs)
 clean-files     := *.dtb
+# MTK port: Auto-merge base DTB and overlay DTB to replace MTK patched dtc behavior
+merged_dtb := arch/arm64/boot/dts/mediatek/mt6765.dtb.merged
+base_dtb := arch/arm64/boot/dts/mediatek/mt6765.dtb
+overlay_dtb := arch/arm64/boot/dts/mediatek/dandelion.dtb
+
+ $(merged_dtb): $(base_dtb) $(overlay_dtb) FORCE
+    $(call if_changed,fdtoverlay_merge)
+
+quiet_cmd_fdtoverlay_merge = FDTOVERLAY $@
+      cmd_fdtoverlay_merge = fdtoverlay -i $(base_dtb) -o $@ $(overlay_dtb)
+
+always-y += mt6765.dtb.merged
