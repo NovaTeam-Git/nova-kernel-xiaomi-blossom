@@ -27,14 +27,14 @@ always-y        := $(dtb-y)
 subdir-y        := $(dts-dirs)
 clean-files     := *.dtb
 # MTK port: Auto-merge base DTB and overlay DTB to replace MTK patched dtc behavior
-merged_dtb := arch/arm64/boot/dts/mediatek/mt6765.dtb.merged
-base_dtb := arch/arm64/boot/dts/mediatek/mt6765.dtb
-overlay_dtb := arch/arm64/boot/dts/mediatek/dandelion.dtb
+merged_dtb := $(obj)/mt6765.dtb.merged
+base_dtb := $(obj)/mt6765.dtb
+overlay_dtb := $(obj)/dandelion.dtb
 
- $(merged_dtb): $(base_dtb) $(overlay_dtb) FORCE
-    $(call if_changed,fdtoverlay_merge)
+$(merged_dtb): $(base_dtb) $(overlay_dtb) FORCE
+	$(call if_changed,fdtoverlay_merge)
 
 quiet_cmd_fdtoverlay_merge = FDTOVERLAY $@
       cmd_fdtoverlay_merge = fdtoverlay -i $(base_dtb) -o $@ $(overlay_dtb)
 
-always-y += mt6765.dtb.merged
+always-y += $(merged_dtb)

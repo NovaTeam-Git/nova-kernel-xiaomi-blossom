@@ -746,8 +746,18 @@ firmware_class.path=/vendor/firmware";
 			<&io_cfg_rr>,
 			<&io_cfg_rb>,
 			<&io_cfg_rt>;
-		reg = <0 0x10005000 0 0x1000>,     /* gpio   */
-          	  <0 0x1000b000 0 0x1000>;     /* eint   */
+		reg = <0 0x10005000 0 0x1000>, /* iocfg0 */
+		      <0 0x10002000 0 0x200>,  /* iocfg1 */
+		      <0 0x10002200 0 0x200>,  /* iocfg2 */
+		      <0 0x10002400 0 0x200>,  /* iocfg3 */
+		      <0 0x10002600 0 0x200>,  /* iocfg4 */
+		      <0 0x10002800 0 0x200>,  /* iocfg5 */
+		      <0 0x10002a00 0 0x200>,  /* iocfg6 */
+		      <0 0x10002c00 0 0x200>,  /* iocfg7 */
+		      <0 0x1000b000 0 0x1000>; /* eint */
+		reg-names = "iocfg0", "iocfg1", "iocfg2", "iocfg3",
+			    "iocfg4", "iocfg5", "iocfg6", "iocfg7",
+			    "eint";
 		pins-are-numbered;
 		gpio-controller;
 		gpio-ranges = <&pio 0 0 179>;
@@ -998,7 +1008,7 @@ firmware_class.path=/vendor/firmware";
 		 */
 		pmic-feature-cfg = <0 0>;
 
-		gpio = <&gpio 1>;
+		gpio = <&pio 1 0>;
 		gpio-feature = "gpio-mode";
 		gpio-feature-cfg = <0>;
 	};
