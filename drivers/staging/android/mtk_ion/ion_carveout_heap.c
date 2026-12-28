@@ -93,12 +93,20 @@ static void ion_carveout_heap_free(struct ion_buffer *buffer)
 	struct sg_table *table = buffer->sg_table;
 	struct page *page = sg_page(table->sgl);
 	ion_phys_addr_t paddr = PFN_PHYS(page_to_pfn(page));
+	int ret;
 
-	ion_heap_buffer_zero(buffer);
+	ret = ion_heap_buffer_zero(buffer);
+	if (ret)
+		IONMSG("%s: failed to zero carveout buffer: %d\n",
+		       __func__, ret);
 
-	if (ion_buffer_cached(buffer))
-		dma_sync_sg_for_device(NULL, table->sgl, table->nents,
-				       DMA_BIDIRECTIONAL);
+	if (ion_buffer_cached(buffer)) {
+		ret = ion_pages_sync_for_device(heap->dev->dma_dev, page,
+					buffer->size, DMA_BIDIRECTIONAL);
+		if (ret)
+			IONMSG("%s: DMA cache sync failed: %d\n",
+			       __func__, ret);
+	}
 
 	ion_carveout_free(heap, paddr, buffer->size);
 	sg_free_table(table);
@@ -178,10 +186,12 @@ struct ion_heap *ion_carveout_heap_create(struct ion_platform_heap *heap_data)
 
 	page = pfn_to_page(PFN_DOWN(heap_data->base));
 
-	ion_pages_sync_for_device(g_ion_device->dev.this_device,
-				  page, size, DMA_BIDIRECTIONAL);
-
 	ret = ion_heap_pages_zero(page, size, pgprot_writecombine(PAGE_KERNEL));
+	if (ret)
+		return ERR_PTR(ret);
+
+	ret = ion_pages_sync_for_device(g_ion_device->dma_dev, page, size,
+					DMA_BIDIRECTIONAL);
 	if (ret)
 		return ERR_PTR(ret);
 

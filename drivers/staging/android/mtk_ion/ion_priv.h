@@ -95,6 +95,7 @@ void ion_buffer_destroy(struct ion_buffer *buffer);
  */
 struct ion_device {
 	struct miscdevice dev;
+	struct device *dma_dev;
 	struct rb_root buffers;
 	struct mutex buffer_lock; /* mutex */
 	struct rw_semaphore lock;
@@ -305,7 +306,8 @@ bool ion_buffer_fault_user_mappings(struct ion_buffer *buffer);
 struct ion_device *ion_device_create(long (*custom_ioctl)
 				     (struct ion_client *client,
 				      unsigned int cmd,
-				      unsigned long arg));
+				      unsigned long arg),
+				     struct device *parent);
 
 /**
  * ion_device_destroy - free and device and it's resource
@@ -489,8 +491,8 @@ int ion_page_pool_shrink(struct ion_page_pool *pool, gfp_t gfp_mask,
  * @size:		size in bytes of region to be flushed
  * @dir:		direction of dma transfer
  */
-void ion_pages_sync_for_device(struct device *dev, struct page *page,
-			       size_t size, enum dma_data_direction dir);
+int ion_pages_sync_for_device(struct device *dev, struct page *page,
+			      size_t size, enum dma_data_direction dir);
 
 long ion_ioctl(struct file *filp, unsigned int cmd, unsigned long arg);
 

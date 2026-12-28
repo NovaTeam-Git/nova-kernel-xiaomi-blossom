@@ -886,7 +886,7 @@ static int ion_drv_probe(struct platform_device *pdev)
 #endif
 
 	num_heaps = pdata->nr;
-	g_ion_device = ion_device_create(ion_custom_ioctl);
+	g_ion_device = ion_device_create(ion_custom_ioctl, &pdev->dev);
 	if (IS_ERR_OR_NULL(g_ion_device)) {
 		IONMSG("ion_device_create() error! device=%p\n", g_ion_device);
 		return PTR_ERR(g_ion_device);
@@ -919,7 +919,6 @@ static int ion_drv_probe(struct platform_device *pdev)
 	#ifdef CONFIG_XEN
 	g_ion_device->dev.this_device->archdata.dev_dma_ops = NULL;
 	#endif
-	of_dma_configure(g_ion_device->dev.this_device, g_ion_device->dev.this_device->of_node, false);
 
 #if IS_ENABLED(CONFIG_DEBUG_FS)
 	debugfs_create_file("clients_summary", 0644,

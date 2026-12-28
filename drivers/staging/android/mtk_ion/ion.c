@@ -31,6 +31,7 @@
 #include <linux/proc_fs.h>
 #endif
 #include <linux/dma-buf.h>
+#include <linux/dma-mapping.h>
 #include <linux/idr.h>
 #include <linux/sched/task.h>
 #include <linux/sched/clock.h>
@@ -1367,25 +1368,31 @@ static void ion_unmap_dma_buf(struct dma_buf_attachment *attachment,
 	 */
 }
 
-void ion_pages_sync_for_device(struct device *dev, struct page *page,
-			       size_t size, enum dma_data_direction dir)
+int ion_pages_sync_for_device(struct device *dev, struct page *page,
+			      size_t size, enum dma_data_direction dir)
 {
 	struct scatterlist sg;
+	int mapped_nents;
 
-	if (!page) {
-		IONMSG("%s failed, page is null!\n", __func__);
-		return;
-	}
+	if (!dev || !page || !size)
+		return -EINVAL;
 
 	sg_init_table(&sg, 1);
 	sg_set_page(&sg, page, size, 0);
+
 	/*
-	 * This is not correct - sg_dma_address need a dma_addr_t that is valid
-	 * for the targeted device, but this works on the currently targeted
-	 * hardware.
+	 * dma_sync_sg_for_device() requires an SG table that has already been
+	 * mapped for this device. Use the DMA mapping API to obtain a valid
+	 * DMA address and perform the required cache maintenance.
 	 */
-	sg_dma_address(&sg) = page_to_phys(page);
-	dma_sync_sg_for_device(dev, &sg, 1, dir);
+	mapped_nents = dma_map_sg(dev, &sg, 1, dir);
+	if (!mapped_nents) {
+		dev_err(dev, "%s: dma_map_sg failed\n", __func__);
+		return -EIO;
+	}
+
+	dma_unmap_sg(dev, &sg, 1, dir);
+	return 0;
 }
 
 struct ion_vma_list {
@@ -2342,10 +2349,14 @@ static int ion_init_sysfs(void)
 struct ion_device *ion_device_create(long (*custom_ioctl)
 				     (struct ion_client *client,
 				      unsigned int cmd,
-				      unsigned long arg))
+				      unsigned long arg),
+				     struct device *parent)
 {
 	struct ion_device *idev;
 	int ret;
+
+	if (!parent)
+		return ERR_PTR(-EINVAL);
 
 	idev = kzalloc(sizeof(*idev), GFP_KERNEL);
 	if (!idev)
@@ -2354,7 +2365,8 @@ struct ion_device *ion_device_create(long (*custom_ioctl)
 	idev->dev.minor = MISC_DYNAMIC_MINOR;
 	idev->dev.name = "ion";
 	idev->dev.fops = &ion_fops;
-	idev->dev.parent = NULL;
+	idev->dev.parent = parent;
+	idev->dma_dev = parent;
 	ret = misc_register(&idev->dev);
 	if (ret) {
 		IONMSG("ion: failed to register misc device.\n");
