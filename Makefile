@@ -2,8 +2,8 @@
 VERSION = 5
 PATCHLEVEL = 10
 SUBLEVEL = 252
-EXTRAVERSION =
-NAME = Dare mighty things
+EXTRAVERSION = -Nova
+NAME = Nova Team
 
 # *DOCUMENTATION*
 # To see a list of typical targets execute "make help"
