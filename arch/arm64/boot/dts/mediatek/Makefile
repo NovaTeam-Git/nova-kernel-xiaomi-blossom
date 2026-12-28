@@ -37,4 +37,4 @@ $(merged_dtb): $(base_dtb) $(overlay_dtb) FORCE
 quiet_cmd_fdtoverlay_merge = FDTOVERLAY $@
       cmd_fdtoverlay_merge = fdtoverlay -i $(base_dtb) -o $@ $(overlay_dtb)
 
-always-y += $(merged_dtb)
+always-y += mt6765.dtb.merged
