@@ -153,10 +153,30 @@ struct ion_heap *ion_carveout_heap_create(struct ion_platform_heap *heap_data)
 	int ret;
 
 	struct page *page;
+	unsigned long pfn, end_pfn;
 	size_t size;
 
-	page = pfn_to_page(PFN_DOWN(heap_data->base));
 	size = heap_data->size;
+	if (!size || !IS_ALIGNED(heap_data->base, PAGE_SIZE) ||
+	    !IS_ALIGNED(size, PAGE_SIZE) ||
+	    heap_data->base > ULONG_MAX - (size - 1)) {
+		IONMSG("%s: invalid carveout range base=%pa size=%zu\n",
+		       __func__, &heap_data->base, size);
+		return ERR_PTR(-EINVAL);
+	}
+
+	pfn = PFN_DOWN(heap_data->base);
+	end_pfn = PFN_DOWN(heap_data->base + size - 1);
+	for (; pfn <= end_pfn; pfn++) {
+		if (!pfn_valid(pfn) ||
+		    !virt_addr_valid(page_address(pfn_to_page(pfn)))) {
+			IONMSG("%s: carveout PFN %#lx is not linearly mapped\n",
+			       __func__, pfn);
+			return ERR_PTR(-EINVAL);
+		}
+	}
+
+	page = pfn_to_page(PFN_DOWN(heap_data->base));
 
 	ion_pages_sync_for_device(g_ion_device->dev.this_device,
 				  page, size, DMA_BIDIRECTIONAL);
