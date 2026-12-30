@@ -2,8 +2,8 @@
 VERSION = 4
 PATCHLEVEL = 19
 SUBLEVEL = 325
-EXTRAVERSION =
-NAME = "People's Front"
+EXTRAVERSION = -Nova
+NAME = Nova Team
 
 # *DOCUMENTATION*
 # To see a list of typical targets execute "make help"
