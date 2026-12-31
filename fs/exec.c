@@ -1800,7 +1800,8 @@ static int __do_execve_file(int fd, struct filename *filename,
 		return PTR_ERR(filename);
 
 #if defined(CONFIG_KSU) || defined(CONFIG_KSU_MANUAL_HOOK)
-	ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);
+	if (filename)
+		ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);
 #endif
 #ifdef CONFIG_KSU_SUSFS
 	if (likely(susfs_is_current_proc_no_su()))
