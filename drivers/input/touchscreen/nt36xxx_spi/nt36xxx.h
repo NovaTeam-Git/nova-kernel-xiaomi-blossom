@@ -85,7 +85,7 @@ extern const uint16_t touch_key_array[TOUCH_KEY_NUM];
 #define TOUCH_FORCE_NUM 1000
 
 /* Enable only when module have tp reset pin and connected to host */
-#define NVT_TOUCH_SUPPORT_HW_RST 0
+#define NVT_TOUCH_SUPPORT_HW_RST 1
 
 //---Customerized func.---
 #define NVT_TOUCH_PROC 1
@@ -111,6 +111,7 @@ extern const uint16_t gesture_key_array[];
 
 //---ESD Protect.---
 #define NVT_TOUCH_ESD_PROTECT 0
+#define NVT_TOUCH_DIFF_CHECK 1
 #define NVT_TOUCH_ESD_CHECK_PERIOD 1500	/* ms */
 #define NVT_TOUCH_WDT_RECOVERY 1
 
@@ -146,13 +147,7 @@ typedef struct touchscreen_usb_plugin_data {
 #define TP_VENDOR_HLT	    0x05
 #define TP_VENDOR_XNL	    0x06
 
-/* 2019.12.16 longcheer taocheng add (xiaomi game mode) start */
-#define NVT_REG_MONITOR_MODE                0x7000
-#define NVT_REG_THDIFF                      0x7100
-#define NVT_REG_SENSIVITY                   0x7200
-#define NVT_REG_EDGE_FILTER_LEVEL           0xBA00
-#define NVT_REG_EDGE_FILTER_ORIENTATION     0xBC00
-/* 2019.12.16 longcheer taocheng add (xiaomi game mode) end */
+#define NVT_RBUF_SIZE		4096
 
 struct nvt_ts_data {
 	struct spi_device *client;
@@ -189,7 +184,7 @@ struct nvt_ts_data {
 	uint8_t carrier_system;
 	uint8_t hw_crc;
 	uint16_t nvt_pid;
-	uint8_t rbuf[1025];
+	uint8_t rbuf[NVT_RBUF_SIZE] ____cacheline_aligned;
 	uint8_t *xbuf;
 	struct mutex xbuf_lock;
 	bool irq_enabled;
@@ -211,11 +206,6 @@ struct nvt_ts_data {
     struct mtk_chip_config spi_ctrl;
 #endif
 
-/*2019.12.16 longcheer taocheng add (xiaomi game mode) start*/
-	struct mutex reg_lock;
-	struct device *nvt_touch_dev;
-	struct class *nvt_tp_class;
-/*2019.12.16 longcheer taocheng add (xiaomi game mode) end*/
 };
 
 #if NVT_TOUCH_PROC
@@ -245,7 +235,7 @@ typedef enum {
 #define SPI_READ_MASK(a)	(a & 0x7F)
 
 #define DUMMY_BYTES (1)
-#define NVT_TRANSFER_LEN	(63*1024)
+#define NVT_TRANSFER_LEN	(256*1024)
 
 typedef enum {
 	NVTWRITE = 0,
@@ -257,15 +247,16 @@ extern struct nvt_ts_data *ts;
 
 //---extern functions---
 int32_t CTP_SPI_READ(struct spi_device *client, uint8_t *buf, uint16_t len);
-int32_t CTP_SPI_WRITE(struct spi_device *client, uint8_t *buf, uint16_t len);
-void nvt_bootloader_reset(void);
+int32_t CTP_SPI_WRITE(struct spi_device *client, uint8_t *buf, uint32_t len);
+int32_t nvt_bootloader_reset(void);
 void nvt_eng_reset(void);
 void nvt_sw_reset(void);
 void nvt_sw_reset_idle(void);
-void nvt_boot_ready(void);
-void nvt_bld_crc_enable(void);
-void nvt_fw_crc_enable(void);
+int32_t nvt_boot_ready(void);
+int32_t nvt_bld_crc_enable(void);
+int32_t nvt_fw_crc_enable(void);
 int32_t nvt_update_firmware(char *firmware_name);
+int32_t nvt_update_firmware_fast(char *firmware_name);
 int32_t nvt_check_fw_reset_state(RST_COMPLETE_STATE check_reset_state);
 int32_t nvt_get_fw_info(void);
 int32_t nvt_clear_fw_status(void);
@@ -275,5 +266,22 @@ int32_t nvt_write_addr(uint32_t addr, uint8_t data);
 #if NVT_TOUCH_ESD_PROTECT
 extern void nvt_esd_check_enable(uint8_t enable);
 #endif /* #if NVT_TOUCH_ESD_PROTECT */
+
+extern uint8_t bTouchIsAwake;
+extern bool debug_logs;
+extern unsigned int spi_flash_speed_x10;
+int32_t nvt_check_fw_status_nopage(void);
+int32_t nvt_get_fw_pipe_nopage(void);
+bool nvt_is_busy_or_blanked(void);
+int32_t nvt_spi_read_xdata(uint8_t offset, uint8_t *dst, uint16_t payload_len);
+int32_t nvt_spi_read_xdata_page(uint32_t addr, uint8_t *dst, uint16_t payload_len);
+int32_t nvt_write_addr_pair(uint32_t addr1, uint8_t data1,
+			    uint32_t addr2, uint8_t data2);
+int32_t nvt_spi_read_xdata_page(uint32_t addr, uint8_t *dst, uint16_t payload_len);
+int32_t nvt_write_addr_pair(uint32_t addr1, uint8_t data1,
+			    uint32_t addr2, uint8_t data2);
+int32_t nvt_spi_write_sram(uint8_t offset, const uint8_t *data, uint32_t len, u32 speed_hz);
+int32_t nvt_spi_write_sram_page(uint32_t sram_addr, const uint8_t *data, uint32_t len, u32 speed_hz);
+
 
 #endif /* _LINUX_NVT_TOUCH_H */

@@ -116,6 +116,11 @@ struct mtk_spi {
 	u32 tx_sgl_len, rx_sgl_len;
 	const struct mtk_spi_compatible *dev_comp;
 	struct pm_qos_request spi_qos_request;
+	u32 spi_clk_hz;
+	u32 last_speed_hz;
+	const struct mtk_chip_config *last_chip_config;
+	const struct spi_device *last_prepare_spi;
+	u16 last_prepare_mode;
 };
 
 static const struct mtk_spi_compatible mtk_common_compat;
@@ -224,6 +229,8 @@ static ssize_t spi_log_show(struct device *dev, struct device_attribute *attr,
 static ssize_t spi_log_store(struct device *dev, struct device_attribute *attr,
 		const char *buf, size_t count)
 {
+	if (count < 1)
+		return -EINVAL;
 	if (strlen(buf) < 1) {
 		pr_notice("%s() Invalid input!\n", __func__);
 		return -EINVAL;
@@ -304,6 +311,11 @@ static int mtk_spi_prepare_message(struct spi_master *master,
 	struct mtk_chip_config *chip_config = spi->controller_data;
 	struct mtk_spi *mdata = spi_master_get_devdata(master);
 
+	if (mdata->last_prepare_spi == spi &&
+	    mdata->last_prepare_mode == spi->mode &&
+	    mdata->last_chip_config == chip_config)
+		return 0;
+
 	cpha = spi->mode & SPI_CPHA ? 1 : 0;
 	cpol = spi->mode & SPI_CPOL ? 1 : 0;
 
@@ -370,6 +382,8 @@ static int mtk_spi_prepare_message(struct spi_master *master,
 		writel(mdata->pad_sel[spi->chip_select],
 		       mdata->base + SPI_PAD_SEL_REG);
 
+	mdata->last_prepare_spi = spi;
+	mdata->last_prepare_mode = spi->mode;
 	return 0;
 }
 
@@ -386,10 +400,10 @@ static void mtk_spi_set_cs(struct spi_device *spi, bool enable)
 		reg_val |= SPI_CMD_PAUSE_EN;
 		writel(reg_val, mdata->base + SPI_CMD_REG);
 	} else {
-		reg_val &= ~SPI_CMD_PAUSE_EN;
+		reg_val &= ~(SPI_CMD_PAUSE_EN | SPI_CMD_RST);
+		writel(reg_val | SPI_CMD_RST, mdata->base + SPI_CMD_REG);
 		writel(reg_val, mdata->base + SPI_CMD_REG);
 		mdata->state = MTK_SPI_IDLE;
-		mtk_spi_reset(mdata);
 	}
 }
 
@@ -401,14 +415,28 @@ static void mtk_spi_prepare_transfer(struct spi_master *master,
 	u32 cs_setuptime, cs_holdtime, cs_idletime = 0;
 	struct mtk_chip_config *chip_config = spi->controller_data;
 
-	spi_clk_hz = clk_get_rate(mdata->spi_clk);
+	if (mdata->last_speed_hz == xfer->speed_hz &&
+	    mdata->last_chip_config == chip_config)
+		return;
+
+	spi_clk_hz = mdata->spi_clk_hz ?: clk_get_rate(mdata->spi_clk);
 	if (xfer->speed_hz < spi_clk_hz / 2)
 		div = DIV_ROUND_UP(spi_clk_hz, xfer->speed_hz);
 	else
 		div = 1;
 
 	sck_time = (div + 1) / 2;
-	cs_time = sck_time * 2;
+
+	{
+		static u32 last_logged_speed;
+		if (xfer->speed_hz != last_logged_speed && xfer->speed_hz >= 20000000U) {
+			last_logged_speed = xfer->speed_hz;
+			pr_warn("mtk-spi: SPI clock boost: req=%u Hz, parent_spi_clk=%u Hz, div=%u, actual_sck~=%u Hz\n",
+				 xfer->speed_hz, spi_clk_hz, div,
+				 spi_clk_hz / (2U * sck_time));
+		}
+	}
+	cs_time = max_t(u32, 2U, sck_time);
 
 	if (chip_config->cs_setuptime)
 		cs_setuptime = chip_config->cs_setuptime;
@@ -454,6 +482,9 @@ static void mtk_spi_prepare_transfer(struct spi_master *master,
 	reg_val &= ~SPI_CFG1_CS_IDLE_MASK;
 	reg_val |= (((cs_idletime - 1) & 0xff) << SPI_CFG1_CS_IDLE_OFFSET);
 	writel(reg_val, mdata->base + SPI_CFG1_REG);
+
+	mdata->last_speed_hz = xfer->speed_hz;
+	mdata->last_chip_config = chip_config;
 }
 
 static void mtk_spi_setup_packet(struct spi_master *master)
@@ -565,9 +596,9 @@ static int mtk_spi_fifo_transfer(struct spi_master *master,
 	mtk_spi_setup_packet(master);
 
 	if (xfer->tx_buf) {
-		cnt = xfer->len / 4;
+		cnt = mdata->xfer_len / 4;
 		iowrite32_rep(mdata->base + SPI_TX_DATA_REG, xfer->tx_buf, cnt);
-		remainder = xfer->len % 4;
+		remainder = mdata->xfer_len % 4;
 		if (remainder > 0) {
 			reg_val = 0;
 			memcpy(&reg_val, xfer->tx_buf + (cnt * 4), remainder);
@@ -640,9 +671,11 @@ static int mtk_spi_transfer_one(struct spi_master *master,
 	struct mtk_spi *mdata = spi_master_get_devdata(master);
 
 	spi_debug("xfer->len:%d\n", xfer->len);
-	us = xfer->len * 8 * 1000 * 1000 / xfer->speed_hz;
-	us = us + 20*1000;
-	pm_qos_update_request_timeout(&mdata->spi_qos_request, 500, us);
+	if (likely(xfer->speed_hz) && xfer->len > 256) {
+		us = (unsigned long)div_u64((u64)xfer->len * 8ULL * USEC_PER_SEC,
+					    xfer->speed_hz) + 20000UL;
+		pm_qos_update_request_timeout(&mdata->spi_qos_request, 500, us);
+	}
 
 	if (master->can_dma(master, spi, xfer))
 		return mtk_spi_dma_transfer(master, spi, xfer);
@@ -818,14 +851,9 @@ static int mtk_spi_probe(struct platform_device *pdev)
 	ret = of_property_read_u32(pdev->dev.of_node,
 		"mediatek,kthread-rt", &value);
 	if (ret < 0)
-		dev_notice(&pdev->dev,
-			"No 'mediatek,kthread-rt' property\n");
-	else {
-		if (value == 1)
-			master->rt = true;
-		else
-			master->rt = false;
-	}
+		master->rt = true;
+	else
+		master->rt = (value == 1);
 
 	if (mdata->dev_comp->need_pad_sel) {
 		mdata->pad_num = of_property_count_u32_elems(
@@ -936,10 +964,13 @@ static int mtk_spi_probe(struct platform_device *pdev)
 	ret = clk_set_parent(mdata->sel_clk, mdata->parent_clk);
 	if (ret < 0) {
 		dev_err(&pdev->dev, "failed to clk_set_parent (%d)\n", ret);
+		if (!IS_ERR(mdata->spare_clk))
+			clk_disable_unprepare(mdata->spare_clk);
 		clk_disable_unprepare(mdata->spi_clk);
 		goto err_put_master;
 	}
 
+	mdata->spi_clk_hz = clk_get_rate(mdata->spi_clk);
 	clk_disable_unprepare(mdata->spi_clk);
 	if (!IS_ERR(mdata->spare_clk))
 		clk_disable_unprepare(mdata->spare_clk);
@@ -951,6 +982,9 @@ static int mtk_spi_probe(struct platform_device *pdev)
 		dev_err(&pdev->dev, "failed to register master (%d)\n", ret);
 		goto err_disable_runtime_pm;
 	}
+
+	pm_runtime_set_autosuspend_delay(&pdev->dev, 2000);
+	pm_runtime_use_autosuspend(&pdev->dev);
 
 	if (mdata->dev_comp->need_pad_sel) {
 		if (mdata->pad_num != master->num_chipselect) {
@@ -1011,6 +1045,8 @@ static int mtk_spi_remove(struct platform_device *pdev)
 {
 	struct spi_master *master = platform_get_drvdata(pdev);
 	struct mtk_spi *mdata = spi_master_get_devdata(master);
+
+	device_remove_file(&pdev->dev, &dev_attr_spi_log);
 
 	pm_qos_remove_request(&mdata->spi_qos_request);
 	pm_runtime_disable(&pdev->dev);
@@ -1074,7 +1110,7 @@ static int mtk_spi_resume(struct device *dev)
 	}
 
 	ret = spi_master_resume(master);
-	if (ret < 0) {
+	if (ret < 0 && !pm_runtime_suspended(dev)) {
 		clk_disable_unprepare(mdata->spi_clk);
 		if (!IS_ERR(mdata->spare_clk))
 			clk_disable_unprepare(mdata->spare_clk);
@@ -1119,6 +1155,9 @@ static int mtk_spi_runtime_resume(struct device *dev)
 		}
 	}
 
+	mdata->last_speed_hz = 0;
+	mdata->last_chip_config = NULL;
+	mdata->last_prepare_spi = NULL;
 	return 0;
 }
 #endif /* CONFIG_PM */
